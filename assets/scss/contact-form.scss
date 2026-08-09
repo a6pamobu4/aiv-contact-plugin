@@ -5,6 +5,7 @@
 }
 
 .aiv-contact-field {
+	position: relative;
 	display: grid;
 	gap: 0.35rem;
 }
@@ -97,6 +98,42 @@
 .aiv-contact-radio-button input:focus-visible + span {
 	outline: 2px solid currentColor;
 	outline-offset: 2px;
+}
+
+.aiv-contact-form[data-aiv-contact-form] .aiv-contact-field .aiv-contact-input.aiv-contact-control-error[aria-invalid='true'],
+.aiv-contact-form[data-aiv-contact-form] .aiv-contact-field .aiv-contact-select.aiv-contact-control-error[aria-invalid='true'],
+.aiv-contact-form[data-aiv-contact-form] .aiv-contact-field .aiv-contact-textarea.aiv-contact-control-error[aria-invalid='true'],
+.aiv-contact-form[data-aiv-contact-form] .aiv-contact-field .aiv-contact-radio-button input.aiv-contact-control-error[aria-invalid='true'] + span {
+	border-color: #b00020;
+}
+
+.aiv-contact-form[data-aiv-contact-form] .aiv-contact-field .aiv-contact-consent input.aiv-contact-control-error[aria-invalid='true'] {
+	border-color: #b00020;
+	outline: 0;
+}
+
+.aiv-contact-field-message {
+	position: absolute;
+	z-index: 10;
+	left: 0;
+	bottom: calc(100% + 0.5rem);
+	max-width: min(24rem, 100%);
+	padding: 0.5rem 0.65rem;
+	color: #fff;
+	background: #b00020;
+	font-size: 0.875rem;
+	line-height: 1.35;
+}
+
+.aiv-contact-field-message::after {
+	position: absolute;
+	top: 100%;
+	left: 0.75rem;
+	width: 0;
+	height: 0;
+	border: 0.35rem solid transparent;
+	border-top-color: #b00020;
+	content: '';
 }
 
 .aiv-contact-submit {

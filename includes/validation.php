@@ -145,7 +145,10 @@ function aiv_contact_validate_submission( array $data, array $fields, array $par
 					__( 'Please complete the required field: %s.', 'aiv-contact' ),
 					$label
 				),
-				array( 'status' => 400 )
+				array(
+					'status' => 400,
+					'field'  => $name,
+				)
 			);
 		}
 
@@ -153,7 +156,10 @@ function aiv_contact_validate_submission( array $data, array $fields, array $par
 			return new WP_Error(
 				'aiv_contact_invalid_email',
 				__( 'Please enter a valid email address.', 'aiv-contact' ),
-				array( 'status' => 400 )
+				array(
+					'status' => 400,
+					'field'  => $name,
+				)
 			);
 		}
 
@@ -161,7 +167,10 @@ function aiv_contact_validate_submission( array $data, array $fields, array $par
 			return new WP_Error(
 				'aiv_contact_invalid_phone',
 				__( 'Please enter a valid phone number.', 'aiv-contact' ),
-				array( 'status' => 400 )
+				array(
+					'status' => 400,
+					'field'  => $name,
+				)
 			);
 		}
 
@@ -169,7 +178,10 @@ function aiv_contact_validate_submission( array $data, array $fields, array $par
 			return new WP_Error(
 				'aiv_contact_invalid_option',
 				__( 'Please choose a valid option.', 'aiv-contact' ),
-				array( 'status' => 400 )
+				array(
+					'status' => 400,
+					'field'  => $name,
+				)
 			);
 		}
 	}

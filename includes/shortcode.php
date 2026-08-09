@@ -55,7 +55,7 @@ function aiv_contact_render_shortcode( $atts = array() ): string {
 
 	ob_start();
 	?>
-	<form class="aiv-contact-form aiv-contact-form-<?php echo esc_attr( $css_slug ); ?>" data-aiv-contact-form method="post" action="<?php echo esc_url( rest_url( 'aiv-contact/v1/submit' ) ); ?>">
+	<form class="aiv-contact-form aiv-contact-form-<?php echo esc_attr( $css_slug ); ?>" data-aiv-contact-form method="post" action="<?php echo esc_url( rest_url( 'aiv-contact/v1/submit' ) ); ?>" novalidate>
 		<input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $form_id ); ?>">
 
 		<?php foreach ( $fields as $index => $field ) : ?>
@@ -165,7 +165,7 @@ function aiv_contact_render_frontend_field( array $field, string $id ): void {
 			</fieldset>
 		<?php elseif ( 'tel' === $type ) : ?>
 			<label class="aiv-contact-label" for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
-			<input class="aiv-contact-input" data-aiv-contact-phone id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" type="tel" inputmode="numeric" autocomplete="tel" maxlength="18" value="+7 " placeholder="<?php echo esc_attr( $placeholder ); ?>" <?php echo $required ? 'required' : ''; ?> <?php echo $is_conditional ? 'disabled' : ''; ?>>
+			<input class="aiv-contact-input" data-aiv-contact-phone data-aiv-contact-invalid-message="<?php esc_attr_e( 'Please enter a valid phone number.', 'aiv-contact' ); ?>" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" type="tel" inputmode="numeric" autocomplete="tel" maxlength="18" pattern="\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}" value="+7 " placeholder="<?php echo esc_attr( $placeholder ); ?>" <?php echo $required ? 'required' : ''; ?> <?php echo $is_conditional ? 'disabled' : ''; ?>>
 		<?php else : ?>
 			<label class="aiv-contact-label" for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
 			<input class="aiv-contact-input" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" type="<?php echo esc_attr( $type ); ?>" placeholder="<?php echo esc_attr( $placeholder ); ?>" <?php echo $required ? 'required' : ''; ?> <?php echo $is_conditional ? 'disabled' : ''; ?>>
@@ -178,6 +178,13 @@ function aiv_contact_render_frontend_field( array $field, string $id ): void {
  * Enqueue shortcode assets.
  */
 function aiv_contact_enqueue_assets(): void {
+	/**
+	 * Filters whether field validation messages are shown as tooltips.
+	 *
+	 * @param bool $show_field_messages Whether to show field messages. Default false.
+	 */
+	$show_field_messages = (bool) apply_filters( 'aiv_contact_show_field_messages', false );
+
 	wp_register_style(
 		'aiv-contact-form',
 		AIV_CONTACT_URL . 'assets/css/contact-form.css',
@@ -197,8 +204,9 @@ function aiv_contact_enqueue_assets(): void {
 		'aiv-contact-form',
 		'window.aivContactForm = ' . wp_json_encode(
 			array(
-				'restUrl' => esc_url_raw( rest_url( 'aiv-contact/v1/submit' ) ),
-				'nonce'   => wp_create_nonce( 'wp_rest' ),
+				'restUrl'           => esc_url_raw( rest_url( 'aiv-contact/v1/submit' ) ),
+				'nonce'             => wp_create_nonce( 'wp_rest' ),
+				'showFieldMessages' => $show_field_messages,
 			)
 		) . ';',
 		'before'
