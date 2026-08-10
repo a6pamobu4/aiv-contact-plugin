@@ -137,7 +137,7 @@ function aiv_contact_render_frontend_field( array $field, string $id ): void {
 		<?php if ( 'checkbox' === $type ) : ?>
 			<div class="aiv-contact-consent">
 				<input id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" type="checkbox" value="1" <?php echo $required ? 'required' : ''; ?> <?php echo $is_conditional ? 'disabled' : ''; ?>>
-				<label class="aiv-contact-label" for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
+				<label class="aiv-contact-label" for="<?php echo esc_attr( $id ); ?>"><?php echo wp_kses( $label, aiv_contact_get_allowed_label_html() ); ?></label>
 			</div>
 		<?php elseif ( 'textarea' === $type ) : ?>
 			<label class="aiv-contact-label" for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>

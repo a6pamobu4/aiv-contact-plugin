@@ -93,7 +93,7 @@ function aiv_contact_build_email_body( array $form, array $data ): string {
 
 		$lines[] = sprintf(
 			'%1$s: %2$s',
-			(string) $field['label'],
+			wp_strip_all_tags( (string) $field['label'] ),
 			$value
 		);
 	}

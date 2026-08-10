@@ -26,6 +26,30 @@ function aiv_contact_get_supported_field_widths(): array {
 }
 
 /**
+ * Get the default consent field label.
+ *
+ * @return string
+ */
+function aiv_contact_get_default_consent_label(): string {
+	return 'Даю <a href="/personal-data-consent/" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a> и подтверждаю, что ознакомлен(а) с <a href="/privacy-policy/" target="_blank" rel="noopener noreferrer">Политикой обработки персональных данных</a>.';
+}
+
+/**
+ * Get allowed HTML for field labels.
+ *
+ * @return array<string,array<string,bool>>
+ */
+function aiv_contact_get_allowed_label_html(): array {
+	return array(
+		'a' => array(
+			'href'   => true,
+			'target' => true,
+			'rel'    => true,
+		),
+	);
+}
+
+/**
  * Get default field configuration.
  *
  * @return array<int,array<string,mixed>>
@@ -78,7 +102,7 @@ function aiv_contact_get_default_fields(): array {
 			'width'       => 'full',
 		),
 		array(
-			'label'       => 'Согласие на обработку данных',
+			'label'       => aiv_contact_get_default_consent_label(),
 			'name'        => 'consent',
 			'type'        => 'checkbox',
 			'required'    => true,
@@ -252,6 +276,7 @@ function aiv_contact_sanitize_field_config( array $field ): array {
 	$type                  = isset( $field['type'] ) ? sanitize_key( (string) $field['type'] ) : 'text';
 	$width                 = isset( $field['width'] ) ? sanitize_key( (string) $field['width'] ) : 'full';
 	$name                  = isset( $field['name'] ) ? sanitize_key( (string) $field['name'] ) : '';
+	$label                 = isset( $field['label'] ) ? wp_kses( (string) $field['label'], aiv_contact_get_allowed_label_html() ) : '';
 	$has_conditional_field = array_key_exists( 'conditional_field', $field );
 	$conditional_field     = $has_conditional_field ? sanitize_key( (string) $field['conditional_field'] ) : '';
 	$conditional_value     = array_key_exists( 'conditional_value', $field ) ? sanitize_text_field( (string) $field['conditional_value'] ) : '';
@@ -269,8 +294,12 @@ function aiv_contact_sanitize_field_config( array $field ): array {
 		$conditional_value = 'Email';
 	}
 
+	if ( 'checkbox' === $type && 'consent' === $name && 'Согласие на обработку данных' === wp_strip_all_tags( $label ) ) {
+		$label = aiv_contact_get_default_consent_label();
+	}
+
 	return array(
-		'label'             => isset( $field['label'] ) ? sanitize_text_field( (string) $field['label'] ) : '',
+		'label'             => $label,
 		'name'              => $name,
 		'type'              => $type,
 		'required'          => ! empty( $field['required'] ),

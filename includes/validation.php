@@ -120,7 +120,7 @@ function aiv_contact_validate_submission( array $data, array $fields, array $par
 	foreach ( $fields as $field ) {
 		$name      = (string) $field['name'];
 		$type      = (string) $field['type'];
-		$label     = (string) $field['label'];
+		$label     = wp_strip_all_tags( (string) $field['label'] );
 		$value     = (string) ( $data['fields'][ $name ] ?? '' );
 		$required  = ! empty( $field['required'] );
 		$is_active = aiv_contact_is_conditional_field_active( $field, (array) $data['fields'] );
