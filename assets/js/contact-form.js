@@ -3,6 +3,7 @@
 
 	var forms = document.querySelectorAll('[data-aiv-contact-form]');
 	var settings = window.aivContactForm || {};
+	var captchaScript;
 
 	if (!forms.length || !settings.restUrl) {
 		return;
@@ -11,6 +12,7 @@
 	forms.forEach(function (form) {
 		var status = form.querySelector('[data-aiv-contact-status]');
 		var submit = form.querySelector('.aiv-contact-submit');
+		var captcha = initCaptcha(form, status);
 
 		initConditionalFields(form);
 		initPhoneMasks(form);
@@ -19,7 +21,7 @@
 		form.addEventListener('submit', function (event) {
 			event.preventDefault();
 
-			if (!submit) {
+			if (!submit || submit.disabled) {
 				return;
 			}
 
@@ -30,12 +32,24 @@
 				return;
 			}
 
+			if (captcha && !captcha.token) {
+				setStatus(status, captcha.failed ? settings.captchaUnavailable : settings.captchaRequired, true);
+				return;
+			}
+
 			var formData = new FormData(form);
 			var payload = {};
 
 			formData.forEach(function (value, key) {
+				if (captcha && (key === 'smart-token' || key === 'cf-turnstile-response')) {
+					return;
+				}
 				payload[key] = value;
 			});
+
+			if (captcha) {
+				payload._aiv_captcha_token = captcha.token;
+			}
 
 			if (settings.nonce) {
 				payload._wpnonce = settings.nonce;
@@ -85,9 +99,83 @@
 				})
 				.finally(function () {
 					submit.disabled = false;
+					if (captcha) {
+						captcha.token = '';
+						captcha.api.reset(captcha.id);
+					}
 				});
 		});
 	});
+
+	function initCaptcha(form, status) {
+		var container = form.querySelector('[data-aiv-contact-captcha]');
+		if (!container) {
+			return null;
+		}
+
+		var state = {token: '', failed: false};
+		var isTurnstile = container.dataset.aivContactCaptcha === 'turnstile';
+		var apiName = isTurnstile ? 'turnstile' : 'smartCaptcha';
+
+		function unavailable() {
+			state.token = '';
+			state.failed = true;
+			setStatus(status, settings.captchaUnavailable, true);
+		}
+
+		if (!captchaScript) {
+			captchaScript = new Promise(function (resolve, reject) {
+				var script = document.createElement('script');
+				var callbackName = 'aivContactCaptchaReady';
+				var timer = window.setTimeout(reject, 12000);
+
+				window[callbackName] = function () {
+					window.clearTimeout(timer);
+					resolve(window[apiName]);
+				};
+				script.onerror = function () {
+					window.clearTimeout(timer);
+					reject();
+				};
+				script.src = isTurnstile
+					? 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=' + callbackName
+					: 'https://smartcaptcha.cloud.yandex.ru/captcha.js?render=onload&onload=' + callbackName;
+				document.head.appendChild(script);
+			});
+		}
+
+		captchaScript.then(function (api) {
+			var options = {
+				sitekey: container.dataset.siteKey,
+				callback: function (token) {
+					state.token = token;
+					state.failed = false;
+					if (status && (status.textContent === settings.captchaRequired || status.textContent === settings.captchaUnavailable)) {
+						setStatus(status, '');
+					}
+				}
+			};
+			function expire() {
+				state.token = '';
+			}
+
+			if (isTurnstile) {
+				options.action = 'aiv_contact';
+				options['response-field'] = false;
+				options['expired-callback'] = expire;
+				options['error-callback'] = unavailable;
+			}
+			state.api = api;
+			state.id = api.render(container, options);
+			if (!isTurnstile) {
+				api.subscribe(state.id, 'token-expired', expire);
+				api.subscribe(state.id, 'network-error', unavailable);
+				api.subscribe(state.id, 'javascript-error', unavailable);
+			}
+		}).catch(unavailable);
+
+		return state;
+	}
 
 	function setStatus(element, message, isError) {
 		if (!element) {

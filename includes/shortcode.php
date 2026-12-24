@@ -45,6 +45,7 @@ function aiv_contact_render_shortcode( $atts = array() ): string {
 	}
 
 	aiv_contact_enqueue_assets();
+	$captcha = aiv_contact_get_captcha();
 
 	$nonce    = wp_create_nonce( 'wp_rest' );
 	$id_base  = 'aiv-contact-' . $instance . '-';
@@ -70,6 +71,9 @@ function aiv_contact_render_shortcode( $atts = array() ): string {
 		<input type="hidden" name="started_at" value="<?php echo esc_attr( (string) time() ); ?>">
 		<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( $nonce ); ?>">
 
+		<?php if ( $captcha ) : ?>
+			<div class="aiv-contact-field" data-aiv-contact-captcha="<?php echo esc_attr( $captcha['provider'] ); ?>" data-site-key="<?php echo esc_attr( $captcha['site_key'] ?? '' ); ?>"></div>
+		<?php endif; ?>
 		<div class="aiv-contact-status" data-aiv-contact-status aria-live="polite"></div>
 
 		<button class="aiv-contact-submit" type="submit"><?php echo esc_html( $button ); ?></button>
@@ -196,7 +200,7 @@ function aiv_contact_enqueue_assets(): void {
 		'aiv-contact-form',
 		AIV_CONTACT_URL . 'assets/js/contact-form.js',
 		array(),
-		AIV_CONTACT_VERSION,
+		(string) filemtime( AIV_CONTACT_PATH . 'assets/js/contact-form.js' ),
 		true
 	);
 
@@ -204,9 +208,11 @@ function aiv_contact_enqueue_assets(): void {
 		'aiv-contact-form',
 		'window.aivContactForm = ' . wp_json_encode(
 			array(
-				'restUrl'           => esc_url_raw( rest_url( 'aiv-contact/v1/submit' ) ),
-				'nonce'             => wp_create_nonce( 'wp_rest' ),
-				'showFieldMessages' => $show_field_messages,
+				'restUrl'            => esc_url_raw( rest_url( 'aiv-contact/v1/submit' ) ),
+				'nonce'              => wp_create_nonce( 'wp_rest' ),
+				'showFieldMessages'  => $show_field_messages,
+				'captchaRequired'    => __( 'Complete the spam check before submitting.', 'aiv-contact' ),
+				'captchaUnavailable' => __( 'The spam check is temporarily unavailable. Please reload the page.', 'aiv-contact' ),
 			)
 		) . ';',
 		'before'

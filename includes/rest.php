@@ -63,19 +63,23 @@ function aiv_contact_handle_rest_submission( WP_REST_Request $request ) {
 		return $validation_error;
 	}
 
-	$spam_error = aiv_contact_validate_anti_spam( $data );
+	$spam_error = aiv_contact_validate_anti_spam( $data, $params['_aiv_captcha_token'] ?? null );
 
 	if ( $spam_error instanceof WP_Error ) {
 		return $spam_error;
 	}
 
-	if ( ! aiv_contact_send_email( $form, $data ) ) {
+	$submission_id = aiv_contact_save_submission( $form, $data );
+	if ( is_wp_error( $submission_id ) ) {
 		return new WP_Error(
-			'aiv_contact_mail_failed',
+			'aiv_contact_save_failed',
 			__( 'The request could not be sent. Please try again later.', 'aiv-contact' ),
 			array( 'status' => 500 )
 		);
 	}
+
+	$mail_status = aiv_contact_send_email( $form, $data ) ? 'sent' : 'failed';
+	update_post_meta( $submission_id, '_aiv_contact_mail_status', $mail_status );
 
 	return rest_ensure_response(
 		array(

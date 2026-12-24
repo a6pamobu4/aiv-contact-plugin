@@ -106,7 +106,7 @@ function aiv_contact_sanitize_phone_value( string $value ): string {
  */
 function aiv_contact_validate_submission( array $data, array $fields, array $params ): ?WP_Error {
 	$fields          = aiv_contact_normalize_fields( $fields );
-	$allowed_keys    = array_merge( array( 'form_id', 'website', 'started_at', '_wpnonce' ), wp_list_pluck( $fields, 'name' ) );
+	$allowed_keys    = array_merge( array( 'form_id', 'website', 'started_at', '_wpnonce', '_aiv_captcha_token' ), wp_list_pluck( $fields, 'name' ) );
 	$unexpected_keys = array_diff( array_keys( $params ), $allowed_keys );
 
 	if ( ! empty( $unexpected_keys ) ) {
